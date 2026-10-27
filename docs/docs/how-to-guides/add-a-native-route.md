@@ -71,6 +71,10 @@ Declare the route in a ZCML file that Zope loads, for example your add-on's `con
 Give every route a permission id.
 For an endpoint meant to be open to anyone, write `unguarded="true"` instead.
 
+A browser cannot tell a refused websocket from a network failure: both close with `1006`.
+If your client must stop reconnecting when it is refused, add `refuse="close"` to the websocket route, and stop on close code `1008`.
+That tells a refused client the endpoint exists; leave it out where that matters.
+
 Then make sure the project's `server.py` collects ZCML routes after Zope starts:
 
 ```python

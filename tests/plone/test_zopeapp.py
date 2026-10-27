@@ -2,8 +2,9 @@
 
 These need Zope importable but not a running site, so they take no layer — they
 substitute a stub for ``Zope2.DB``. That is deliberate rather than lazy:
-:func:`ploneasgi.zopeapp.lifespan` *closes* the database, and closing the
-layer's would take every other test in this directory with it.
+:func:`ploneasgi.zopeapp.lifespan` *closes* the database when told to, and the
+tests that check it does would take the layer's down with every other test in
+this directory.
 """
 
 from ploneasgi.settings import Settings
@@ -123,3 +124,51 @@ class TestLifespan:
                 pass
 
         asyncio.run(cycle())  # must not raise
+
+    def test_leaves_the_database_open_when_told_to(self, zope2):
+        async def cycle():
+            async with lifespan(object(), close_db=False):
+                pass
+
+        asyncio.run(cycle())
+        assert zope2.DB.closed is False
+
+
+def run_app_lifespan(app):
+    """Enter and leave an app's composed lifespan, as a server would.
+
+    :param app: The Starlette application.
+    """
+
+    async def cycle():
+        async with app.router.lifespan_context(app):
+            pass
+
+    asyncio.run(cycle())
+
+
+def wsgi_app(environ, start_response):
+    """A WSGI app that is never called; only its presence matters here."""
+    raise AssertionError("not called")
+
+
+class TestWhoOpensTheDatabaseClosesIt:
+    """``create_app``'s lifespan closes only a database it opened itself."""
+
+    def test_a_prebuilt_app_leaves_the_database_open(self, zope2):
+        """The test-layer case: closing would break every later test."""
+        from ploneasgi.app import create_app
+
+        app = create_app(Settings(access_log=False), wsgi_app=wsgi_app)
+        run_app_lifespan(app)
+        assert zope2.DB.closed is False
+
+    def test_an_app_that_started_zope_closes_it(self, zope2, monkeypatch):
+        from ploneasgi import zopeapp
+        from ploneasgi.app import create_app
+
+        monkeypatch.setattr(zopeapp, "build_wsgi_app", lambda settings: wsgi_app)
+        monkeypatch.setattr(zopeapp, "check_concurrency_contract", lambda s: None)
+        app = create_app(Settings(access_log=False))
+        run_app_lifespan(app)
+        assert zope2.DB.closed is True

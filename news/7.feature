@@ -1,0 +1,1 @@
+Added `refuse="close"` to websocket routes: a refused client's socket is accepted and closed with code 1008, which a browser can see, instead of a handshake rejected with HTTP 403, which a browser reports as 1006 like a network failure. The documentation now describes both. @ericof

@@ -103,6 +103,12 @@ def test_anonymous_is_refused(portal):
 The endpoint reads the request body before it calls the handler, so the `Request` needs a `receive`; this one delivers an empty body.
 Send a Basic `authorization` header in `headers` to test as a user.
 
+## Test the whole application
+
+To test routes through {func}`~ploneasgi.app.create_app`, pass the layer's WSGI application as `wsgi_app`.
+The application then leaves the database open when its lifespan ends, because it did not open it.
+Entering and leaving the lifespan, for example with `with TestClient(app):`, does not break the tests that run after it.
+
 ## Test both sides of a permission
 
 A guard that refuses everyone passes every test that expects a refusal.

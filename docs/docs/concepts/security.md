@@ -27,6 +27,11 @@ An endpoint therefore cannot forget to authorize itself.
 For an HTTP route, the check and the handler run in the same context: one worker thread, one ZODB connection, one authentication.
 What the guard checked is what the handler reads, from the same snapshot, as the same user.
 A websocket that fails the check is closed without being accepted, because accepting first and closing after would tell an unauthorized client that the endpoint exists, and hand it a live socket, however short-lived.
+The server then rejects the handshake with HTTP `403`.
+
+That choice has a cost on the client side.
+A browser reports a rejected handshake to the page as close code `1006`, the same code as a network failure, so a client cannot tell "not allowed" from "unreachable" and keeps reconnecting.
+A route where the endpoint's existence is no secret can declare `refuse="close"`: the socket is accepted only to be closed with `1008`, which the browser does report.
 
 ## Permission ids, not titles
 

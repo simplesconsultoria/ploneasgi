@@ -52,8 +52,8 @@ ploneasgi/
 │   ├── settings.py    # environment-only configuration
 │   ├── app.py         # create_app / serve
 │   └── meta.zcml      # directive declaration
-├── tests/             # 154 tests, none of which need Plone
-│   ├── plone/         # 55 more that do — skipped when Plone is absent
+├── tests/             # 161 tests, none of which need Plone
+│   ├── plone/         # 58 more that do — skipped when Plone is absent
 │   └── bench/         # live-server gates — deselected by default:
 │                      #   3 `bench` (stand-in app), 19 `bench_plone` (real Plone),
 │                      #   9 `bench_storage` (ZEO, RelStorage, PGJsonb × 3)
@@ -103,9 +103,9 @@ wrong side of the line.
 ```bash
 make install         # package + test dependencies
 make install-plone   # adds Plone and the test layer's harness
-make test            # whatever the venv supports: 154, or 209 with Plone
-make test-no-plone   # asserts Plone is absent, then runs the 154
-make test-plone      # asserts Plone is present, then runs the 55
+make test            # whatever the venv supports: 161, or 219 with Plone
+make test-no-plone   # asserts Plone is absent, then runs the 161
+make test-plone      # asserts Plone is present, then runs the 58
 make bench-test      # asserts the starvation claim; needs a live server
 make bench-plone     # the same claim and the live checks, on a real instance
 make bench-storage   # the claim on ZEO, RelStorage, PGJsonb; needs Docker

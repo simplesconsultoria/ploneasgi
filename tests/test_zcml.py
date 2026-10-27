@@ -75,6 +75,14 @@ def clean_registry():
         sm.unregisterUtility(component, IASGIRouteRegistration, name=name)
 
 
+def registered_route():
+    """:returns: The one ``ASGIRoute`` in the global registry."""
+    from zope.component import getGlobalSiteManager
+
+    [(_, route)] = getGlobalSiteManager().getUtilitiesFor(IASGIRouteRegistration)
+    return route
+
+
 ROUTE = f"""
   <ploneasgi:route
       path="/notify"
@@ -182,6 +190,32 @@ class TestSafetyRails:
             load(f"""
               <ploneasgi:route path="++asgi++/x" permission="cmf.ManagePortal"
                   handler="{HANDLER}" />
+            """)
+
+    def test_refuse_defaults_to_reject(self):
+        load(ROUTE)
+        assert registered_route().refuse == zcml.REFUSE_REJECT
+
+    def test_refuse_close_is_recorded(self):
+        load(f"""
+          <ploneasgi:route path="/notify" type="websocket" refuse="close"
+              permission="cmf.ManagePortal" handler="{HANDLER}" />
+        """)
+        assert registered_route().refuse == zcml.REFUSE_CLOSE
+
+    def test_an_unknown_refuse_is_refused(self):
+        with pytest.raises(ConfigurationError):
+            load(f"""
+              <ploneasgi:route path="/notify" type="websocket" refuse="ignore"
+                  permission="cmf.ManagePortal" handler="{HANDLER}" />
+            """)
+
+    def test_refuse_on_an_http_route_is_refused(self):
+        """An http refusal is always a 403; the attribute would change nothing."""
+        with pytest.raises(ConfigurationError):
+            load(f"""
+              <ploneasgi:route path="/x" refuse="close"
+                  permission="cmf.ManagePortal" handler="{HANDLER}" />
             """)
 
     def test_a_route_needs_no_site_because_the_rewrite_supplies_it(self):
@@ -408,9 +442,12 @@ class TestGuard:
         assert result.status_code == 403
         assert result.body == b"Forbidden"
 
-    def test_websocket_is_closed_without_being_accepted_when_denied(self, calls):
-        """Accepting first would hand an unauthorized client a live socket."""
-        calls["allowed"] = False
+    def refuse_websocket(self, **kwargs):
+        """Drive a denied websocket and record what the guard did to it.
+
+        :param kwargs: Extra ``ASGIRoute`` fields, such as ``refuse``.
+        :returns: The accept and close calls, in order.
+        """
         events = []
 
         class FakeWebSocket:
@@ -428,9 +465,56 @@ class TestGuard:
             type="websocket",
             permission="cmf.ManagePortal",
             site="Plone",
+            **kwargs,
         )
         asyncio.run(build_route(route).endpoint(FakeWebSocket()))
-        assert events == [("close", zcml.WS_POLICY_VIOLATION)]
+        return events
+
+    def test_websocket_is_closed_without_being_accepted_when_denied(self, calls):
+        """Accepting first would hand an unauthorized client a live socket."""
+        calls["allowed"] = False
+        assert self.refuse_websocket() == [("close", zcml.WS_POLICY_VIOLATION)]
+
+    def test_refuse_close_accepts_only_to_send_1008(self, calls):
+        """A browser never sees a rejected handshake's status, only 1006.
+
+        Accepting is what lets the close code reach the page.
+        """
+        calls["allowed"] = False
+        events = self.refuse_websocket(refuse=zcml.REFUSE_CLOSE)
+        assert events == ["accept", ("close", zcml.WS_POLICY_VIOLATION)]
+
+    def test_refuse_close_still_refuses_an_unknown_site(self, calls, monkeypatch):
+        async def no_site(scope, route):
+            raise SiteNotFound("Nope")
+
+        monkeypatch.setattr(zcml, "_is_allowed", no_site)
+        events = self.refuse_websocket(refuse=zcml.REFUSE_CLOSE)
+        assert events == ["accept", ("close", zcml.WS_POLICY_VIOLATION)]
+
+    def test_refuse_close_does_not_accept_for_an_allowed_client(self, calls):
+        """Accepting an allowed socket stays the handler's decision."""
+        seen = []
+
+        async def handler(websocket):
+            seen.append("handled")
+
+        class FakeWebSocket:
+            scope: ClassVar[dict] = {"type": "websocket", "headers": []}
+
+            async def accept(self):
+                seen.append("accept")
+
+        route = ASGIRoute(
+            path="/x",
+            handler=handler,
+            type="websocket",
+            permission="cmf.ManagePortal",
+            site="Plone",
+            refuse=zcml.REFUSE_CLOSE,
+        )
+        asyncio.run(build_route(route).endpoint(FakeWebSocket()))
+        assert seen == ["handled"]
 
     def test_websocket_handler_runs_when_allowed(self, calls):
         seen = []

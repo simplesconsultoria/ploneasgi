@@ -87,8 +87,22 @@ HTTP = "http"
 WEBSOCKET = "websocket"
 
 #: Websocket close code for a policy violation (RFC 6455). Used when a
-#: connection is refused for lack of a permission.
+#: connection is refused for lack of a permission. A client only ever sees it
+#: when the route refuses with :data:`REFUSE_CLOSE`; see there.
 WS_POLICY_VIOLATION = 1008
+
+#: Refuse a websocket by closing it before it is accepted. The server rejects
+#: the handshake with HTTP ``403`` and sends no close frame, so nothing confirms
+#: that the endpoint exists. A browser exposes neither the status nor a close
+#: code to the page: ``onclose`` fires with ``1006``, exactly as for a network
+#: failure, so a client cannot tell a refusal from an outage.
+REFUSE_REJECT = "reject"
+
+#: Refuse a websocket by accepting it and closing at once with
+#: :data:`WS_POLICY_VIOLATION`. A browser sees ``1008`` and can stop
+#: reconnecting; the price is confirming that the endpoint exists. Opt-in, for
+#: routes where that is no secret.
+REFUSE_CLOSE = "close"
 
 
 class IASGIRouteRegistration(Interface):
@@ -107,6 +121,8 @@ class ASGIRoute:
     :ivar permission: Id of the permission required on the portal, or ``None``.
     :ivar site: Fallback site id for requests arriving with no VHM rewrite.
     :ivar name: Route name.
+    :ivar refuse: How a websocket that fails the check is refused:
+        :data:`REFUSE_REJECT` or :data:`REFUSE_CLOSE`.
     """
 
     path: str
@@ -116,6 +132,7 @@ class ASGIRoute:
     permission: str | None = None
     site: str | None = None
     name: str = ""
+    refuse: str = REFUSE_REJECT
 
 
 def _site_for(scope: Any, route: ASGIRoute) -> str:
@@ -329,9 +346,12 @@ def _guarded_http(route: ASGIRoute) -> Callable[..., Any]:
 def _guarded_websocket(route: ASGIRoute) -> Callable[..., Any]:
     """Wrap a websocket endpoint in its permission check.
 
-    The connection is closed *without* being accepted when the check fails.
-    Accepting first and closing after would leak the fact that the endpoint
-    exists and hand an unauthorized client a live socket, however briefly.
+    By default the connection is closed *without* being accepted when the check
+    fails, and the server rejects the handshake with HTTP ``403``. Accepting
+    first and closing after would leak the fact that the endpoint exists and
+    hand an unauthorized client a live socket, however briefly. A route that
+    declares ``refuse="close"`` accepts that trade, so a browser can see the
+    refusal; see :data:`REFUSE_CLOSE`.
 
     :param route: The registered route.
     :returns: The endpoint Starlette should call.
@@ -344,6 +364,10 @@ def _guarded_websocket(route: ASGIRoute) -> Callable[..., Any]:
             logger.info("no such site %s for %s", exc, route.path)
             allowed = False
         if not allowed:
+            if route.refuse == REFUSE_CLOSE:
+                # Accepted only to carry the close code. The status of a
+                # rejected handshake never reaches a page script; 1008 does.
+                await websocket.accept()
             await websocket.close(code=WS_POLICY_VIOLATION)
             return None
         return await route.handler(websocket)
@@ -482,6 +506,19 @@ class IASGIRouteDirective(Interface):
         default=False,
     )
 
+    refuse = TextLine(
+        title="Refuse",
+        description=(
+            "Websocket routes only: how a client that fails the permission "
+            "check is refused. 'reject' (the default) rejects the handshake "
+            "with HTTP 403, revealing nothing, but a browser reports it as "
+            "close code 1006, like a network failure. 'close' accepts and "
+            "closes with 1008, which a browser can see, and so confirms that "
+            "the endpoint exists."
+        ),
+        required=False,
+    )
+
 
 def routeDirective(
     _context: Any,
@@ -493,6 +530,7 @@ def routeDirective(
     site: str | None = None,
     name: str = "",
     unguarded: bool = False,
+    refuse: str | None = None,
 ) -> None:
     """Register one ASGI route from ZCML.
 
@@ -505,13 +543,26 @@ def routeDirective(
     :param site: Fallback site id for requests with no VHM rewrite.
     :param name: Route name.
     :param unguarded: Required when ``permission`` is omitted.
-    :raises ValueError: On an unknown type, a missing site, or an unacknowledged
-        missing permission.
+    :param refuse: How a refused websocket is turned away: ``reject`` or
+        ``close``. Websocket routes only.
+    :raises ValueError: On an unknown type, a missing site, an unacknowledged
+        missing permission, or a ``refuse`` that is unknown or on an http route.
     """
     from zope.component.zcml import handler as registry_handler
 
     if type not in (HTTP, WEBSOCKET):
         raise ValueError(f"type must be '{HTTP}' or '{WEBSOCKET}', not {type!r}")
+
+    if refuse is not None and type != WEBSOCKET:
+        # An http refusal is always a 403 response; accepting the attribute
+        # there would suggest it changes something.
+        raise ValueError(f"route {path!r}: refuse applies to websocket routes only")
+
+    if refuse not in (None, REFUSE_REJECT, REFUSE_CLOSE):
+        raise ValueError(
+            f"route {path!r}: refuse must be '{REFUSE_REJECT}' or "
+            f"'{REFUSE_CLOSE}', not {refuse!r}"
+        )
 
     if permission is None and not unguarded:
         # A missing permission is indistinguishable from a forgotten one, and the
@@ -535,6 +586,7 @@ def routeDirective(
         permission=permission,
         site=site,
         name=name,
+        refuse=refuse or REFUSE_REJECT,
     )
 
     # Two add-ons claiming the same path is a genuine conflict, and ZCML's
