@@ -19,6 +19,25 @@ import logging
 
 logger = logging.getLogger("ploneasgi.zopeapp")
 
+#: Set on the WSGI app :func:`build_wsgi_app` returns: whoever holds that app
+#: holds a database this package opened, and so may close it.
+OPENED_DB_ATTR = "_ploneasgi_opened_db"
+
+
+def opened_by_ploneasgi(wsgi_app: object) -> bool:
+    """Tell whether ``wsgi_app`` came from :func:`build_wsgi_app`.
+
+    The ownership travels with the app rather than living in module state: a
+    project's ``server.py`` builds the app itself to collect ZCML routes, and
+    hands it to :func:`ploneasgi.app.create_app`, which must still close the
+    database on shutdown. A test layer's app was started by the layer, carries
+    no mark, and its database must outlive the app.
+
+    :param wsgi_app: The WSGI application handed to ``create_app``.
+    :returns: ``True`` when this package started Zope for it.
+    """
+    return getattr(wsgi_app, OPENED_DB_ATTR, False) is True
+
 
 def build_wsgi_app(settings: Settings) -> Callable[..., Iterable[bytes]]:
     """Build the Zope WSGI application without PasteDeploy.
@@ -45,6 +64,8 @@ def build_wsgi_app(settings: Settings) -> Callable[..., Iterable[bytes]]:
 
     app = make_wsgi_app({}, str(settings.zope_conf))
     app = HTTPExceptionHandler(app)
+    # This call opened the ZODB, so whoever serves this app owns its close.
+    setattr(app, OPENED_DB_ATTR, True)
 
     # Access logging deliberately does not happen here. A WSGI-layer log sits
     # below the router, so it cannot see native routes or websockets, and it
@@ -90,8 +111,9 @@ async def lifespan(app: object, *, close_db: bool = True) -> AsyncIterator[None]
     :param app: The ASGI application (unused; required by the protocol).
     :param close_db: Whether to close ``Zope2.DB`` on exit. Only whoever opened
         the database may close it: :func:`ploneasgi.app.create_app` passes
-        ``False`` when it was handed a ``wsgi_app`` someone else started, such
-        as a test layer, whose database must outlive this app.
+        ``False`` when it was handed a ``wsgi_app`` that
+        :func:`build_wsgi_app` did not build, such as a test layer's, whose
+        database must outlive this app.
     :yields: Control for the lifetime of the server.
     """
     import Zope2

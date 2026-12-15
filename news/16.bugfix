@@ -1,0 +1,1 @@
+Fixed the ZODB never being closed on shutdown when `create_app` gets the WSGI app that `build_wsgi_app` returned, which is what every documented `server.py` does. A database ploneasgi opened is now closed and its FileStorage index saved, while a test layer's database still stays open. @ericof

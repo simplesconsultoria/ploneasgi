@@ -55,9 +55,9 @@ ploneasgi/
 │   ├── app.py         # create_app / serve
 │   └── meta.zcml      # directive declaration
 ├── tests/             # 161 tests, none of which need Plone
-│   ├── plone/         # 58 more that do — skipped when Plone is absent
+│   ├── plone/         # 59 more that do — skipped when Plone is absent
 │   └── bench/         # live-server gates — deselected by default:
-│                      #   3 `bench` (stand-in app), 19 `bench_plone` (real Plone),
+│                      #   3 `bench` (stand-in app), 20 `bench_plone` (real Plone),
 │                      #   9 `bench_storage` (ZEO, RelStorage, PGJsonb × 3)
 ├── benchmarks/
 │   ├── bench_adapter.py  # serves /page and /download under either adapter
@@ -105,9 +105,9 @@ wrong side of the line.
 ```bash
 make install         # package + test dependencies
 make install-plone   # adds Plone and the test layer's harness
-make test            # whatever the venv supports: 161, or 219 with Plone
+make test            # whatever the venv supports: 161, or 220 with Plone
 make test-no-plone   # asserts Plone is absent, then runs the 161
-make test-plone      # asserts Plone is present, then runs the 58
+make test-plone      # asserts Plone is present, then runs the 59
 make bench-test      # asserts the starvation claim; needs a live server
 make bench-plone     # the same claim and the live checks, on a real instance
 make bench-storage   # the claim on ZEO, RelStorage, PGJsonb; needs Docker
@@ -284,9 +284,10 @@ for asserting one is higher than usual.
 
 ## Known gaps
 
-- **`build_wsgi_app` is unit-tested only up to its guard clause.** The rest is
-  exercised end to end by `make bench-plone`, which generates an instance and
-  serves it, but no unit test covers it.
+- **`build_wsgi_app` is unit-tested with Zope's `make_wsgi_app` stubbed out.**
+  Starting a real Zope from it is exercised end to end by `make bench-plone`,
+  which generates an instance, serves it, and checks that `SIGTERM` closes the
+  database.
 - PGJsonb's S3 tier is untested (it would need MinIO); its PostgreSQL `bytea`
   blobs are covered by `make bench-storage`. ZEO and RelStorage run with
   unshared blob directories only.

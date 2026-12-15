@@ -172,3 +172,22 @@ class TestWhoOpensTheDatabaseClosesIt:
         app = create_app(Settings(access_log=False))
         run_app_lifespan(app)
         assert zope2.DB.closed is True
+
+    def test_the_documented_server_script_closes_it(self, zope2, monkeypatch, tmp_path):
+        """What every documented ``server.py`` does: build the app first, to
+        collect ZCML routes, then pass it in. ploneasgi opened that database,
+        so it must still close it. Released in 1.0.0a1 without this, the
+        database was never closed on shutdown."""
+        from ploneasgi import zopeapp
+        from ploneasgi.app import create_app
+        from Zope2.Startup import run
+
+        monkeypatch.setattr(run, "make_wsgi_app", lambda global_config, conf: wsgi_app)
+        zope_conf = tmp_path / "zope.conf"
+        zope_conf.write_text("")
+        settings = Settings(access_log=False, zope_conf=zope_conf)
+
+        built = zopeapp.build_wsgi_app(settings)
+        app = create_app(settings, wsgi_app=built)
+        run_app_lifespan(app)
+        assert zope2.DB.closed is True
