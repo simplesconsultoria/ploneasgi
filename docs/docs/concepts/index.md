@@ -18,6 +18,7 @@ Read it away from the keyboard; nothing here asks you to type anything.
 :maxdepth: 1
 :hidden: true
 
+when-to-use-ploneasgi
 why-asgi
 the-adapter
 native-routes
@@ -27,6 +28,13 @@ storages
 
 `````{grid} 1 1 2 2
 :gutter: 3
+
+````{grid-item-card} 🤔 When to use ploneasgi
+:link: when-to-use-ploneasgi
+:link-type: doc
+
+Which workloads gain, what you give up, and what has been verified.
+````
 
 ````{grid-item-card} 🐢 Why ASGI
 :link: why-asgi

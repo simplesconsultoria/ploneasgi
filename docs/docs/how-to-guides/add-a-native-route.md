@@ -15,6 +15,29 @@ myst:
 This guide shows you how to serve an ASGI endpoint from the same process as Plone.
 Register it in ZCML when it belongs to an add-on, or pass it to `create_app` when it belongs to the project.
 
+```{important}
+Native routes are read-only.
+Every call that reaches Plone ends in a transaction abort.
+Anything the handler changes is discarded.
+Return plain data, never a persistent object.
+Its ZODB connection is closed once the call returns.
+```
+
+(how-to-add-a-native-route-choose)=
+
+## Choose how to register it
+
+| | ZCML route | Route passed to `create_app` |
+| --- | --- | --- |
+| Owner | an add-on | the project's `server.py` |
+| Handler | sync for HTTP, async for websockets | async, a plain Starlette endpoint |
+| Permission check | by ploneasgi, from the `permission` attribute | none, unless the endpoint calls {func}`~ploneasgi.context.run_authenticated` |
+| Plone context | passed to an HTTP handler, already authenticated | none, unless the endpoint calls `run_authenticated` |
+| Missing permission | a configuration error at startup, unless the route says `unguarded="true"` | not detected |
+
+Prefer a ZCML route whenever the endpoint touches Plone.
+Its permission check cannot be forgotten.
+
 ## Write the endpoint
 
 An HTTP endpoint registered in ZCML is a sync function.

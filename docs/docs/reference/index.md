@@ -17,6 +17,7 @@ This part of the documentation describes the machinery: what each setting, attri
 :maxdepth: 1
 :hidden: true
 
+compatibility
 settings
 route-directive
 access-log
@@ -33,8 +34,15 @@ api/testing
 
 ## Configuration and formats
 
-`````{grid} 1 1 3 3
+`````{grid} 1 1 2 2
 :gutter: 3
+
+````{grid-item-card} ✅ Compatibility
+:link: compatibility
+:link-type: doc
+
+The versions continuous integration tests, and what is untested.
+````
 
 ````{grid-item-card} ⚙️ Settings
 :link: settings

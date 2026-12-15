@@ -60,6 +60,22 @@ PAS
 ZODB
     The Zope Object Database, where Plone keeps its content.
 
+pool-size
+    The number of connections the ZODB keeps open for one database, set in the database section of `zope.conf`.
+    It defaults to `7`.
+    Each WSGI call and each native-route call holds one connection while it runs.
+
+ZCML
+    The Zope Configuration Markup Language, the XML files in which add-ons register components.
+    ploneasgi adds the `<ploneasgi:route />` directive to it.
+
+Starlette
+    The ASGI framework ploneasgi builds its application with.
+    Native route handlers receive Starlette `Request` and `WebSocket` objects, and return Starlette responses.
+
+uvicorn
+    The ASGI server that runs a ploneasgi application.
+
 blob
     A file stored outside the ZODB's object records, read from a blob directory or a blob cache.
 
