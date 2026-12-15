@@ -89,6 +89,17 @@ Added a websocket example to the documentation. @your-handle
 
 Preview the result with `make changelog`.
 
+## Release
+
+Maintainers release with repoplone, which reads `repository.toml`:
+
+```shell
+make release VERSION=1.0.0a1
+```
+
+repoplone sets the version in `src/ploneasgi/__init__.py` and `version.txt`, builds the changelog from `news/`, tags the commit, and creates the GitHub release.
+Publishing that release runs the `Release` workflow, which uploads the package to PyPI with trusted publishing.
+
 ## Related
 
 - {doc}`reproduce-the-benchmarks` runs the live-server gates.

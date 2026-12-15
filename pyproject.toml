@@ -1,6 +1,6 @@
 [project]
 name = "ploneasgi"
-version = "1.0.0a0.dev0"
+dynamic = ["version"]
 description = "Run Plone under an ASGI server"
 readme = "README.md"
 license = "GPL-2.0-only"
@@ -79,6 +79,10 @@ bench-storage = [
     "relstorage>=4.3.0",
     "zeo>=6.2",
     "zodb-pgjsonb>=1.19.0",
+]
+release = [
+    # Pinned: `make release` runs this exact repoplone version
+    "repoplone==2.0.0a4",
 ]
 
 [tool.pytest.ini_options]
@@ -189,5 +193,16 @@ preview = true
 "benchmarks/*" = ["E501", "RUF001", "S101", "S104"]
 
 [build-system]
-requires = ["uv_build>=0.11.24,<0.12.0"]
-build-backend = "uv_build"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# repoplone sets the version through `hatch version`, which writes it here.
+[tool.hatch.version]
+path = "src/ploneasgi/__init__.py"
+
+# Only the package and its metadata: tests, benchmarks and docs stay in the repository.
+[tool.hatch.build.targets.sdist]
+include = ["/src"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ploneasgi"]

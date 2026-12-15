@@ -1,0 +1,25 @@
+# Read by repoplone 2.x, which releases this repository: `make release VERSION=…`.
+# The package is published by .github/workflows/release.yml (trusted publishing),
+# so repoplone uploads nothing itself. The documentation in docs/ is a uv project
+# of its own, but it is deployed to GitHub Pages, never released.
+spec_version = "2"
+
+[repository]
+name = "ploneasgi"
+description = "Run Plone under an ASGI server"
+changelog = "CHANGELOG.md"
+version = "version.txt"
+issues_url = "https://github.com/simplesconsultoria/ploneasgi/issues"
+documentation_url = "https://simplesconsultoria.github.io/ploneasgi/"
+keywords = ["ASGI", "Plone", "Python", "WSGI"]
+
+[[package]]
+type = "python"
+name = "ploneasgi"
+path = "."
+code_path = "src/ploneasgi"
+changelog = "CHANGELOG.md"
+towncrier.settings = "pyproject.toml"
+
+[package.publishing]
+mode = "trusted"
