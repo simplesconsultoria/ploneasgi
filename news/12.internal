@@ -1,1 +1,0 @@
-Prepared releases with repoplone 2.x, published to PyPI by trusted publishing from GitHub Actions; the build backend is now hatchling, which reads the version from `ploneasgi.__version__`. @ericof

@@ -1,1 +1,0 @@
-`create_app` now leaves the database open on shutdown when it was given a `wsgi_app`, since it did not open it, so a test can enter the application's lifespan without closing the test layer's database. @ericof
