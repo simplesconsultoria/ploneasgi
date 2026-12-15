@@ -9,6 +9,18 @@
 
 <!-- towncrier release notes start -->
 
+## 1.0.0a2 (2026-12-15)
+
+
+### Bug fixes:
+
+- Fixed the ZODB never being closed on shutdown when `create_app` gets the WSGI app that `build_wsgi_app` returned, which is what every documented `server.py` does. A database ploneasgi opened is now closed and its FileStorage index saved, while a test layer's database still stays open. @ericof [#16](https://github.com/simplesconsultoria/ploneasgi/issues/16)
+
+
+### Documentation:
+
+- The tutorial and the guides now install ploneasgi from PyPI instead of from the GitHub repository. @ericof 
+
 ## 1.0.0a1 (2026-12-15)
 
 

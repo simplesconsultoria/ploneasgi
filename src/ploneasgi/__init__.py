@@ -45,7 +45,7 @@ from ploneasgi.wsgi import WSGIMiddleware
 
 #: The one place the version is written down: hatchling reads it for the
 #: distribution's metadata, and ``repoplone release`` rewrites it.
-__version__ = "1.0.0a1"
+__version__ = "1.0.0a2"
 
 __all__ = [
     "AccessLogMiddleware",
