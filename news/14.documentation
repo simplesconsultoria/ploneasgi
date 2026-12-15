@@ -1,0 +1,1 @@
+Added pages for deciding whether ploneasgi fits a deployment, the tested versions, running a deployment, and troubleshooting. The homepage now has entry points by goal and states the alpha status. The migration guide covers validation and rollback, and the route guide compares ZCML routes with routes passed to `create_app`. @ericof

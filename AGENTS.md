@@ -16,8 +16,9 @@ The central claim, and the thing every change is measured against:
 > four-thread site down. ASGI is the first architecture in which Plone can serve
 > a large file without spending a thread on it.
 
-This is a **spike**. The API will change. It was extracted from a proof of
-concept and its numbers come from one laptop — see "Evidence discipline".
+This is **alpha** software: the API and settings may change between releases.
+It was extracted from a proof of concept, and its numbers come from one
+laptop — see "Evidence discipline".
 
 ---
 
@@ -140,7 +141,20 @@ documentation — keep them reStructuredText.
 Every command, output and URL in the tutorial was run against a fresh project.
 Re-run it when the server script, the directive or the install line changes.
 `.github/workflows/docs.yml` builds on every pull request and deploys `main` to
-GitHub Pages.
+GitHub Pages. There is one set of docs, for `main`; it is not versioned per
+release.
+
+Every claim the docs make about performance, security, compatibility,
+production readiness or shutdown behaviour must point to a test, the code, or a
+maintainer decision. When reviewing a docs change, check each such sentence
+against its source; "it should work" is not a source.
+
+- `reference/compatibility.md` lists only what CI runs, with versions from
+  `uv.lock`. It changes in the same commit as `ci.yml`, a storage fixture, or a
+  lock bump that moves a listed version. "Untested" is the honest default.
+- `how-to-guides/run-a-deployment.md` describes uvicorn's shutdown, read from
+  its source and checked live on 0.52.1. Re-check it when uvicorn's minor
+  version moves.
 
 ---
 

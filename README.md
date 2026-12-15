@@ -2,7 +2,7 @@
 
 Run Plone under an ASGI server, with no PasteDeploy `.ini` file, and without spending a worker thread on a client's download.
 
-> **Status: spike.** The API will change.
+> **Status: alpha.** The API and settings may change between releases.
 
 📖 **Documentation:** https://simplesconsultoria.github.io/ploneasgi/
 

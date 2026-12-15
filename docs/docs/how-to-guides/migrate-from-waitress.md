@@ -12,8 +12,24 @@ myst:
 
 <!-- source: src/ploneasgi/settings.py, src/ploneasgi/zopeapp.py, src/ploneasgi/app.py -->
 
-This guide shows you how to move an existing Plone instance from `runwsgi` and waitress to ploneasgi.
-Your `zope.conf`, database, and add-ons stay as they are; only `zope.ini` and the start command change.
+This guide shows you how to move an existing Plone instance from `runwsgi` and waitress to ploneasgi, and back.
+Your `zope.conf`, database, and add-ons stay as they are.
+Only the start command changes, and `zope.ini` stops being read.
+
+(how-to-migrate-from-waitress-check)=
+
+## Check the prerequisites
+
+Before you start, check each of these against {doc}`/reference/compatibility`:
+
+- The project runs on Python 3.14.
+- The site runs on Plone 6.2.
+  CI tests 6.2.2.
+- The storage is FileStorage, ZEO, RelStorage, or PGJsonb.
+- The host runs a POSIX system.
+  CI tests Ubuntu.
+
+Try the migration on a staging copy of the site first.
 
 ## Install ploneasgi
 
@@ -92,8 +108,38 @@ Check that Plone answers as before:
 curl -I http://127.0.0.1:8080/Plone
 ```
 
+(how-to-migrate-from-waitress-validate)=
+
+## Validate the result
+
+Work through this list before you send real traffic to the new server:
+
+- The front page, a logged-in page, and a file download answer as they did under waitress.
+- The startup log has no warning about `PLONE_CONCURRENCY` and the ZODB `pool-size`.
+- Requests through your proxy reach the site, with the URLs Plone generates still pointing at the public host.
+  See {doc}`run-behind-a-proxy`.
+- The largest upload your editors make still succeeds. `PLONE_MAX_REQUEST_BODY_SIZE` defaults to 1 GiB.
+- Your log collector parses the new access log lines, if you turned them on.
+- Your health probe and your service manager's stop timeout suit the new server.
+  See {doc}`run-a-deployment`.
+
+(how-to-migrate-from-waitress-roll-back)=
+
+## Roll back to waitress
+
+The migration leaves `zope.ini`, `zope.conf`, and the database untouched.
+To go back, stop the ploneasgi process and start waitress as before:
+
+```shell
+uv run runwsgi instance/etc/zope.ini
+```
+
+Do not run both servers on the same FileStorage at once.
+FileStorage allows one process at a time.
+
 ## Related
 
 - {doc}`/reference/settings` lists every variable.
 - {doc}`run-behind-a-proxy` keeps your proxy rules working.
 - {doc}`tune-concurrency` sets the worker count against the ZODB pool.
+- {doc}`run-a-deployment` runs the new server under a service manager.

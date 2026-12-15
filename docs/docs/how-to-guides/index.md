@@ -1,8 +1,8 @@
 ---
 myst:
   html_meta:
-    "description": "How-to guides for ploneasgi: migrating from waitress, proxies, native routes, concurrency, testing, and benchmarks."
-    "property=og:description": "How-to guides for ploneasgi: migrating from waitress, proxies, native routes, concurrency, testing, and benchmarks."
+    "description": "How-to guides for ploneasgi: migrating from waitress, running a deployment, proxies, native routes, concurrency, troubleshooting, testing, and benchmarks."
+    "property=og:description": "How-to guides for ploneasgi: migrating from waitress, running a deployment, proxies, native routes, concurrency, troubleshooting, testing, and benchmarks."
     "property=og:title": "How-to guides"
     "keywords": "Plone, ploneasgi, ASGI, how-to, uvicorn, waitress"
 ---
@@ -18,10 +18,12 @@ These guides solve one task each, for someone who already runs Plone.
 :hidden: true
 
 migrate-from-waitress
+run-a-deployment
 run-behind-a-proxy
 add-a-native-route
 read-content-from-a-route
 tune-concurrency
+troubleshoot
 test-native-routes
 reproduce-the-benchmarks
 develop-ploneasgi
@@ -39,6 +41,13 @@ develop-ploneasgi
 Replace `runwsgi` and `zope.ini` with a server script and environment variables.
 ````
 
+````{grid-item-card} 🖥️ Run a deployment
+:link: run-a-deployment
+:link-type: doc
+
+Start, probe, size, and stop the server under a service manager.
+````
+
 ````{grid-item-card} 🌐 Run behind a proxy
 :link: run-behind-a-proxy
 :link-type: doc
@@ -51,6 +60,13 @@ Serve Plone and native routes through one VirtualHostMonster rule.
 :link-type: doc
 
 Size workers, the ZODB pool, the body-read limiter, and the blob cache.
+````
+
+````{grid-item-card} 🩺 Troubleshoot
+:link: troubleshoot
+:link-type: doc
+
+Known failures, their causes, and their fixes.
 ````
 `````
 

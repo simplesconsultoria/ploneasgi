@@ -64,6 +64,23 @@ Create `src/my_site/routes.zcml` to register it:
 </configure>
 ```
 
+The package now holds both new files next to the `__init__.py` that `uv init` created:
+
+```text
+my-site/
+├── pyproject.toml
+├── README.md
+└── src/
+    └── my_site/
+        ├── __init__.py
+        ├── endpoints.py
+        └── routes.zcml
+```
+
+The route only reads.
+Every call ends in a transaction abort.
+Anything a handler changes is discarded.
+
 ## Generate the instance
 
 Generate a Zope instance that loads ploneasgi's directive and the routes:
