@@ -82,9 +82,11 @@ def create_app(
     :param lifespans: Extra lifespan context managers, entered after Zope's and
         exited before it, so they can rely on the ZODB being open.
     :param wsgi_app: A prebuilt WSGI application; built from ``settings`` when
-        omitted. Useful in tests, where the layer already started Zope. The
-        app then leaves the database open on shutdown, since it did not open
-        it.
+        omitted. A project's ``server.py`` passes the one
+        :func:`~ploneasgi.zopeapp.build_wsgi_app` returned, so ZCML routes can
+        be collected first; the database is then closed on shutdown as usual.
+        Any other app, such as a test layer's, leaves the database open on
+        shutdown, since this package did not open it.
     :param adapter: Builds the ASGI app that wraps ``wsgi_app``; defaults to
         :class:`ploneasgi.wsgi.WSGIMiddleware`. This package's central claim is
         that its adapter beats ``a2wsgi``, so the seam to swap one in and check
@@ -94,15 +96,17 @@ def create_app(
     from ploneasgi.zopeapp import build_wsgi_app
     from ploneasgi.zopeapp import check_concurrency_contract
     from ploneasgi.zopeapp import lifespan as zope_lifespan
+    from ploneasgi.zopeapp import opened_by_ploneasgi
 
     settings = settings or Settings.from_env()
     setup_logging(settings)
 
-    # Whoever opens the database closes it. A caller that passes wsgi_app
-    # started Zope itself — a test layer, typically — and closing its database
-    # on exit would break everything that runs after this app, starting with
-    # the next test.
-    owns_db = wsgi_app is None
+    # Whoever opens the database closes it. Asking only "was wsgi_app passed?"
+    # is wrong: every documented server.py passes the app build_wsgi_app made,
+    # to collect ZCML routes first, and its database was then never closed. The
+    # mark build_wsgi_app sets is what separates that from a test layer's app,
+    # whose database must outlive this one, starting with the next test.
+    owns_db = wsgi_app is None or opened_by_ploneasgi(wsgi_app)
     if wsgi_app is None:
         wsgi_app = build_wsgi_app(settings)
         check_concurrency_contract(settings)

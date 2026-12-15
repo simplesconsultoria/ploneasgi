@@ -19,7 +19,7 @@ This guide shows you how to test native routes against a real Plone site, with p
 Add the `testing` extra to your test dependencies:
 
 ```shell
-uv add --group test "ploneasgi[testing] @ git+https://github.com/simplesconsultoria/ploneasgi" pytest-plone
+uv add --group test "ploneasgi[testing]" pytest-plone
 ```
 
 ## Use the functional layer

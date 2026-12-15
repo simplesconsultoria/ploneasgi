@@ -36,7 +36,7 @@ Try the migration on a staging copy of the site first.
 Add ploneasgi to the project that holds your Plone dependencies:
 
 ```shell
-uv add "ploneasgi[plone] @ git+https://github.com/simplesconsultoria/ploneasgi"
+uv add "ploneasgi[plone]"
 ```
 
 ploneasgi requires Python 3.14.

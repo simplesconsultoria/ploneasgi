@@ -28,7 +28,7 @@ cd my-site
 Add ploneasgi and Plone's default content types:
 
 ```shell
-uv add "ploneasgi[plone] @ git+https://github.com/simplesconsultoria/ploneasgi" plone.app.contenttypes
+uv add "ploneasgi[plone]" plone.app.contenttypes
 ```
 
 This downloads Plone, so it takes a few minutes.
