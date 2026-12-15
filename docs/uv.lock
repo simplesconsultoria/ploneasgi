@@ -2590,7 +2590,6 @@ wheels = [
 
 [[package]]
 name = "ploneasgi"
-version = "1.0.0a0.dev0"
 source = { editable = "../" }
 dependencies = [
     { name = "anyio" },
@@ -2637,6 +2636,7 @@ bench-storage = [
     { name = "zeo", specifier = ">=6.2" },
     { name = "zodb-pgjsonb", specifier = ">=1.19.0" },
 ]
+release = [{ name = "repoplone", specifier = "==2.0.0a4" }]
 test = [{ name = "pytest" }]
 test-plone = [{ name = "pytest-plone" }]
 

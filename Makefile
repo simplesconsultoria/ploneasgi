@@ -111,6 +111,14 @@ build: ## Build the sdist and wheel
 	@echo "$(GREEN)==> Building$(RESET)"
 	@uv build
 
+# repoplone bumps the version, builds the changelog, tags and creates the GitHub
+# release; .github/workflows/release.yml then publishes to PyPI. --inexact keeps
+# whatever else is installed in .venv (Plone, the bench groups).
+.PHONY: release
+release: $(VENV_FOLDER) ## Release with repoplone (make release VERSION=1.0.0a1)
+	@echo "$(GREEN)==> Releasing$(RESET)"
+	@uv run --inexact --group release repoplone release $(VERSION)
+
 # Inside the project env, not uvx: towncrier imports the package to read its
 # version, and an isolated tool env cannot see it.
 .PHONY: changelog

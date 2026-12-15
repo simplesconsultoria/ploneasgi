@@ -32,7 +32,6 @@ Zope, Plone and the ZODB are imported inside the functions that need them.
 ``tests/test_zopeapp.py`` checks that, one module at a time.
 """
 
-from importlib.metadata import version
 from ploneasgi.accesslog import AccessLogMiddleware
 from ploneasgi.app import create_app
 from ploneasgi.app import serve
@@ -44,9 +43,9 @@ from ploneasgi.settings import setup_logging
 from ploneasgi.wsgi import WSGIMiddleware
 
 
-#: Read from the installed distribution, so ``pyproject.toml`` is the only
-#: place the version is written down.
-__version__ = version("ploneasgi")
+#: The one place the version is written down: hatchling reads it for the
+#: distribution's metadata, and ``repoplone release`` rewrites it.
+__version__ = "1.0.0a0.dev0"
 
 __all__ = [
     "AccessLogMiddleware",

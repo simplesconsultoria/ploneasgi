@@ -30,7 +30,8 @@ concept and its numbers come from one laptop — see "Evidence discipline".
 | Server | uvicorn (+ `httptools`, `websockets`; deliberately not `uvicorn[standard]`, which pulls uvloop) |
 | Threading | anyio capacity limiters |
 | ZCML | `zope.configuration`, `zope.component`, `zope.schema` |
-| Packaging | uv, `uv_build` |
+| Packaging | uv, `hatchling` (version in `src/ploneasgi/__init__.py`) |
+| Release | repoplone 2.x, PyPI trusted publishing |
 | Tests | pytest |
 | Lint/format | ruff |
 | Changelog | towncrier |
@@ -115,6 +116,7 @@ make lint            # read-only — safe for CI
 make format          # the writing one
 make changelog       # preview the towncrier draft
 make build           # sdist + wheel
+make release VERSION=1.0.0a1  # maintainers only; see "Releasing"
 make docs-install    # the documentation toolchain, in docs/.venv
 make docs-html       # build the docs into docs/_build/html
 make docs-vale       # style check; fails on warnings, as CI does
@@ -290,3 +292,21 @@ for asserting one is higher than usual.
 - Types: `breaking`, `feature`, `bugfix`, `documentation`, `internal`, `tests`.
 - Past tense, user-oriented, ending with `@github_username`.
 - Run `make changelog` to preview before committing.
+
+---
+
+## Releasing
+
+- A maintainer releases with `make release VERSION=…`. repoplone (pinned in the
+  `release` dependency group, configured by `repository.toml`) bumps the
+  version, builds the changelog from `news/`, tags, and creates the GitHub
+  release.
+- Publishing the GitHub release runs `.github/workflows/release.yml`, which
+  builds and uploads to PyPI through trusted publishing: no token is stored
+  anywhere. A failed upload is retried by running that workflow by hand with
+  the tag.
+- The version is written in one place, `__version__` in
+  `src/ploneasgi/__init__.py`; hatchling reads it and repoplone rewrites it
+  through `hatch version`. `version.txt` holds the repository's version for
+  repoplone. Neither `uv.lock` records it, so a release does not stale them.
+- Never edit the version by hand outside a release.
