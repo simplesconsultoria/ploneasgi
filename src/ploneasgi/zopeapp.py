@@ -80,7 +80,7 @@ def check_concurrency_contract(settings: Settings) -> None:
 
 
 @asynccontextmanager
-async def lifespan(app: object) -> AsyncIterator[None]:
+async def lifespan(app: object, *, close_db: bool = True) -> AsyncIterator[None]:
     """Own the process lifecycle that ``runwsgi`` + waitress used to provide.
 
     Zope startup already happened at application build time (``make_wsgi_app``
@@ -88,6 +88,10 @@ async def lifespan(app: object) -> AsyncIterator[None]:
     orderly database close on shutdown.
 
     :param app: The ASGI application (unused; required by the protocol).
+    :param close_db: Whether to close ``Zope2.DB`` on exit. Only whoever opened
+        the database may close it: :func:`ploneasgi.app.create_app` passes
+        ``False`` when it was handed a ``wsgi_app`` someone else started, such
+        as a test layer, whose database must outlive this app.
     :yields: Control for the lifetime of the server.
     """
     import Zope2
@@ -96,6 +100,6 @@ async def lifespan(app: object) -> AsyncIterator[None]:
     try:
         yield
     finally:
-        if Zope2.DB is not None:
+        if close_db and Zope2.DB is not None:
             logger.info("Closing ZODB")
             Zope2.DB.close()

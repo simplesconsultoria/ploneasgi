@@ -18,6 +18,7 @@ from collections.abc import Sequence
 from contextlib import AbstractAsyncContextManager
 from contextlib import asynccontextmanager
 from contextlib import AsyncExitStack
+from functools import partial
 from ploneasgi.accesslog import AccessLogMiddleware
 from ploneasgi.settings import Settings
 from ploneasgi.settings import setup_logging
@@ -81,7 +82,9 @@ def create_app(
     :param lifespans: Extra lifespan context managers, entered after Zope's and
         exited before it, so they can rely on the ZODB being open.
     :param wsgi_app: A prebuilt WSGI application; built from ``settings`` when
-        omitted. Useful in tests, where the layer already started Zope.
+        omitted. Useful in tests, where the layer already started Zope. The
+        app then leaves the database open on shutdown, since it did not open
+        it.
     :param adapter: Builds the ASGI app that wraps ``wsgi_app``; defaults to
         :class:`ploneasgi.wsgi.WSGIMiddleware`. This package's central claim is
         that its adapter beats ``a2wsgi``, so the seam to swap one in and check
@@ -95,6 +98,11 @@ def create_app(
     settings = settings or Settings.from_env()
     setup_logging(settings)
 
+    # Whoever opens the database closes it. A caller that passes wsgi_app
+    # started Zope itself — a test layer, typically — and closing its database
+    # on exit would break everything that runs after this app, starting with
+    # the next test.
+    owns_db = wsgi_app is None
     if wsgi_app is None:
         wsgi_app = build_wsgi_app(settings)
         check_concurrency_contract(settings)
@@ -132,7 +140,10 @@ def create_app(
     app = Starlette(
         routes=all_routes,
         middleware=all_middleware,
-        lifespan=_compose_lifespans([zope_lifespan, *lifespans]),
+        lifespan=_compose_lifespans([
+            partial(zope_lifespan, close_db=owns_db),
+            *lifespans,
+        ]),
     )
     # Native routes reach Zope through run_authenticated, which takes its
     # limiter from here. Sharing the adapter's keeps every thread that holds a

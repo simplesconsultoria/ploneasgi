@@ -70,9 +70,8 @@ def call(
                 name.decode("latin-1"): value.decode("latin-1")
                 for name, value in message["headers"]
             }
-        elif message["type"] == "http.response.body":
-            if message["body"]:
-                response.chunks.append(message["body"])
+        elif message["type"] == "http.response.body" and message["body"]:
+            response.chunks.append(message["body"])
 
     asyncio.run(middleware(scope, receive, send))
     return response

@@ -41,6 +41,7 @@ Include the declaration before any file that uses the directive:
 | `site` | no | | Site id used when a request carries no VirtualHostMonster rewrite. |
 | `name` | no | the path | Route name, as `url_for` resolves it. |
 | `unguarded` | no | `false` | Must be `true` when `permission` is omitted. |
+| `refuse` | no | `reject` | Websocket routes only: `reject` or `close`. How a client that fails the check is refused; see Refusal below. |
 
 ## Behavior
 
@@ -73,7 +74,10 @@ Unknown permission
 
 Refusal
 :   An `http` request that fails the check gets `403 Forbidden`.
-    A websocket that fails the check is closed with code `1008` without being accepted.
+    A websocket that fails the check depends on `refuse`.
+    With `reject`, the default, the socket is closed before it is accepted, and the server rejects the handshake with HTTP `403`.
+    A browser exposes neither that status nor a close code to the page: `onclose` fires with `1006`, the same code as a network failure.
+    With `close`, the socket is accepted and closed at once with code `1008`, which a browser does see; the client learns that the endpoint exists.
 
 Errors from the handler
 :   {class}`~ploneasgi.context.NotAuthenticated` becomes `401 Unauthorized`.
@@ -89,6 +93,7 @@ Unknown site
 ZCML execution fails at startup when:
 
 - `type` is neither `http` nor `websocket`;
+- `refuse` is neither `reject` nor `close`, or is set on an `http` route;
 - `permission` is omitted and `unguarded` is not `true`;
 - `path` does not start with `/`;
 - two routes of the same `type` declare the same `path`;
