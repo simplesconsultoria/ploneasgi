@@ -82,7 +82,7 @@ bench-storage = [
 ]
 release = [
     # Pinned: `make release` runs this exact repoplone version
-    "repoplone==2.0.0a4",
+    "repoplone==2.0.0a5",
 ]
 
 [tool.pytest.ini_options]
